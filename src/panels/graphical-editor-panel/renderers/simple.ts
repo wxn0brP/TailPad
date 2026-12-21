@@ -19,10 +19,31 @@ export const renderSimple: ActionRenderer = (content, action, ctx) => {
 					updateField(path, "text", v),
 				),
 			);
+			content.appendChild(
+				createTextField("speaker", action.speaker ?? "", v =>
+					updateField(path, "speaker", v),
+				),
+			);
 			break;
 		case "background":
 			content.appendChild(
 				createTextField("url", action.url, v => updateField(path, "url", v)),
+			);
+			content.appendChild(
+				createSelectField(
+					"transition",
+					action.transition ?? "none",
+					[
+						"none",
+						"fade",
+					],
+					v => updateField(path, "transition", v),
+				),
+			);
+			content.appendChild(
+				createNumberField("duration", action.duration ?? 500, v =>
+					updateField(path, "duration", v),
+				),
 			);
 			break;
 		case "delay":

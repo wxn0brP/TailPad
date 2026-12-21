@@ -328,7 +328,7 @@ async function goToScene(scene: GameScene, name: string) {
 }
 
 actionEmitter.on("text", async (cb, action: ActionTextType, scene) => {
-	scene.dialogEngine.writeAndConfirm(action.text).then(cb);
+	scene.dialogEngine.writeAndConfirm(action.text, action.speaker).then(cb);
 });
 
 actionEmitter.on(
@@ -338,11 +338,12 @@ actionEmitter.on(
 
 		try {
 			const result = await scene.showChoices(action.choices);
-			await runCase(
-				scene,
-				action.choices[result.index],
-				caseActionsPath(action, path, result.index),
-			);
+			if (result.index >= 0)
+				await runCase(
+					scene,
+					action.choices[result.index],
+					caseActionsPath(action, path, result.index),
+				);
 		} catch (error) {
 			console.error(error);
 		}
@@ -353,7 +354,11 @@ actionEmitter.on(
 actionEmitter.on(
 	"background",
 	async (cb, action: ActionBackgroundType, scene) => {
-		scene.setBackground(action.url);
+		await scene.setBackground(
+			action.url,
+			action.transition ?? "none",
+			action.duration ?? 500,
+		);
 		cb();
 	},
 );

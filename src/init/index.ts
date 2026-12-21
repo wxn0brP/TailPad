@@ -65,6 +65,7 @@ mkdirSync(projectDir, {
 
 for (const dir of [
 	"assets/scenes",
+	"assets/lang",
 	"assets/bg",
 	"assets/char",
 	"assets/audio",
@@ -131,12 +132,13 @@ TAILPAD_TOKEN=your-secret tailpad-server
 tailpad-bundle
 \`\`\`
 
-The result goes to the \`outdir\` from \`config.json5\` (by default \`build/\`).
+The result goes to the \`outdir\` from \`config.json5\` (by default \`build/\`). The bundle includes \`start.sh\` (Linux/macOS, needs Python 3), \`start.ps1\` (Windows) and \`start.bat\` (double-click on Windows to run the ps1). Run the one for your platform to serve the game on \`http://localhost:8080/\` and open it in the browser; pass a port or set \`PORT\` to change it. Use \`tailpad-bundle --zip\` or \`--7z\` to also create a shareable archive in \`dist/\`.
 
 ## Layout
 
 - \`config.json5\` - title, icon, styles, scripts and build output directory,
 - \`assets/scenes/\` - one JSON array of actions per scene,
+- \`assets/lang/\` - built-in translations, \`<code>.txt\` with \`original | translation\` lines,
 - \`assets/bg/\`, \`assets/char/\`, \`assets/audio/\`, \`assets/ui/\` - game assets.
 `;
 
@@ -144,7 +146,7 @@ write("config.json5", config);
 write("assets/scenes/master.json", scene + "\n");
 write("assets/ui/icon.svg", icon);
 write("README.md", readme);
-write(".gitignore", "node_modules\nbuild\n");
+write(".gitignore", "node_modules\nbuild\ndist\n");
 
 console.log(`Initialized TailPad project in ${projectDir}`);
 console.log("");

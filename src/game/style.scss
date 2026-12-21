@@ -7,11 +7,25 @@
     flex-direction: column;
     position: relative;
 
-    #background {
+    #background-wrap {
+        position: relative;
         flex: 1;
         max-height: calc(100% - 4rem);
-        object-fit: cover;
+        overflow: hidden;
         border-radius: 10px;
+
+        img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #background-next {
+            opacity: 0;
+            pointer-events: none;
+        }
     }
 
     #sprites-container {
@@ -27,6 +41,21 @@
             max-height: 80%;
             object-fit: contain;
             pointer-events: none;
+        }
+    }
+
+    #speaker-name {
+        align-self: flex-start;
+        background-color: #1b1a17;
+        color: #d9a441;
+        padding: 4px 10px;
+        border-radius: 6px 6px 0 0;
+        font-weight: bold;
+        font-size: 0.9rem;
+        margin-top: 8px;
+
+        &:empty {
+            display: none;
         }
     }
 

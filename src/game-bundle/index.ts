@@ -2,6 +2,7 @@ import "@wxn0brp/flanker-ui/html";
 
 import type { MusicState } from "#game/audio";
 import { renderRichText } from "#game/richText";
+import { loadLang, setLanguage, trUi } from "#game/translate";
 import { actionEmitter } from "#game/sceneController";
 import type { SpriteState } from "#game/sprite";
 import { GameScene } from "#game/state";
@@ -10,12 +11,25 @@ import { ActionBackgroundType, ActionPlayMusicType } from "#game/types";
 import { MenuUI } from "./menu-ui";
 import { getSaves, SaveData, saveGameToSlot } from "./save";
 import { SaveLoadUI } from "./save-ui";
+import { loadMusicVolume, saveMusicVolume } from "./settings";
 import "./ui.scss";
 
 let sceneName: string;
 const scene = new GameScene(qs("#game-scene"));
 const saveLoadUI = new SaveLoadUI();
-const menuUI = new MenuUI();
+scene.audioEngine.setVolume("music", loadMusicVolume());
+const menuUI = new MenuUI({
+	setVolume: volume => {
+		scene.audioEngine.setVolume("music", volume);
+		saveMusicVolume(volume);
+	},
+	changeLanguage: async lang => {
+		await setLanguage(lang ?? "original");
+		document.documentElement.lang = lang ?? "";
+		applyUiLocale();
+		scene.dialogEngine.retranslate();
+	},
+});
 
 async function loadScene(name: string) {
 	sceneName = name;
@@ -209,7 +223,9 @@ function renderHistory() {
 	historyList.innerHTML = "";
 	const history = scene.dialogEngine.history;
 	if (!history.length) {
-		historyList.innerHTML = `<div class="history-empty">No history</div>`;
+		historyList.innerHTML = `<div class="history-empty">${trUi(
+			"no_history",
+		)}</div>`;
 		return;
 	}
 	for (const line of history) {
@@ -270,9 +286,20 @@ window.addEventListener("keydown", async e => {
 	if (e.key === "Escape" || e.key === "Backspace") await openMenu();
 });
 
+function applyUiLocale() {
+	for (const element of document.querySelectorAll<HTMLElement>("[data-i18n]")) {
+		const key = element.dataset.i18n;
+		if (key) element.textContent = trUi(key);
+	}
+}
+
 async function main() {
 	uiBusy = true;
 	try {
+		const lang = await loadLang();
+		if (lang) document.documentElement.lang = lang;
+		applyUiLocale();
+
 		const slot = await saveLoadUI.show("load", true);
 		if (slot !== null) {
 			const savedGame = getSaves()[slot];

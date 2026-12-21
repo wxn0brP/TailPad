@@ -1,4 +1,4 @@
-import { createTextareaField } from "../field-helpers";
+import { createTextareaField, createTextField } from "../field-helpers";
 import { pushItem, removeItem, updateField } from "../updates";
 import { createButton, createCaseCard, element } from "./case-ui";
 import { ActionRenderer } from "./types";
@@ -32,6 +32,9 @@ export const renderDialogChoice: ActionRenderer = (content, action, ctx) => {
 				fields: [
 					createTextareaField("text", choice.text, v =>
 						updateField(casePath, "text", v),
+					),
+					createTextField("expression", choice.expression ?? "", v =>
+						updateField(casePath, "expression", v),
 					),
 				],
 			}),

@@ -100,6 +100,13 @@ function walkActions(
 				return;
 			case "background":
 				if (!action.url) issue(ctx, "warning", path, "Background url is empty");
+				if (action.duration !== undefined && action.duration <= 0)
+					issue(
+						ctx,
+						"warning",
+						path,
+						"Background duration must be greater than 0",
+					);
 				return;
 			case "delay":
 				if (action.ms <= 0)
@@ -164,6 +171,14 @@ function walkDialogChoice(
 			);
 		walkCase(ctx, choice, actionsPath, choicePath, depth);
 	});
+
+	if (choices.length && choices.every(choice => choice.expression?.trim()))
+		issue(
+			ctx,
+			"warning",
+			path,
+			"All choices have expressions (menu may be empty)",
+		);
 
 	if (depth >= MAX_DEPTH) issue(ctx, "warning", path, "Nesting is too deep");
 }

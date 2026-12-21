@@ -8,10 +8,12 @@ import { AudioEngine } from "./audio";
 import { SpriteEngine } from "./sprite";
 import { VariableManager } from "./variables";
 import { renderRichText } from "./richText";
+import { tr } from "./translate";
+import { evaluateExpression } from "./expression";
 
 export interface ChoiceResult {
 	index: number;
-	choice: Choice;
+	choice?: Choice;
 }
 
 export class GameScene {
@@ -35,6 +37,7 @@ export class GameScene {
 	sessionId = 0;
 	private _pauseWaiters = new Set<() => void>();
 	private _activeRuns = new Map<number, number>();
+	private _backgroundToken = 0;
 	private _sceneControllerCleanup: (() => void) | null = null;
 
 	constructor(public element: HTMLDivElement) {
@@ -47,6 +50,7 @@ export class GameScene {
 			this.skipMode,
 			this.autoMode,
 			this.variableManager,
+			element.qs("#speaker-name"),
 		);
 		this.audioEngine = new AudioEngine();
 		this.spriteEngine = new SpriteEngine(
@@ -124,19 +128,90 @@ export class GameScene {
 		this.choicesContainer.innerHTML = "";
 	}
 
-	setBackground(url: string) {
-		this.background.src = url;
+	setBackground(
+		url: string,
+		transition: "fade" | "none" = "none",
+		duration = 500,
+	): Promise<void> {
+		const overlay = this.element.qs<HTMLImageElement>("#background-next");
+		if (
+			transition !== "fade" ||
+			!overlay ||
+			this.background.getAttribute("src") === url
+		) {
+			this.background.src = url;
+			return Promise.resolve();
+		}
+
+		const token = ++this._backgroundToken;
+		return new Promise(resolve => {
+			overlay.style.transition = "none";
+			overlay.style.opacity = "0";
+			overlay.src = url;
+
+			const finish = () => {
+				if (token !== this._backgroundToken) return;
+				this.background.src = url;
+				overlay.style.transition = "none";
+				overlay.style.opacity = "0";
+				overlay.removeAttribute("src");
+				resolve();
+			};
+			const reveal = () => {
+				if (token !== this._backgroundToken) return;
+				requestAnimationFrame(() => {
+					if (token !== this._backgroundToken) return;
+					overlay.style.transition = `opacity ${duration}ms`;
+					overlay.style.opacity = "1";
+					setTimeout(finish, duration);
+				});
+			};
+
+			if (overlay.complete && overlay.naturalWidth > 0) reveal();
+			else {
+				overlay.addEventListener("load", reveal, {
+					once: true,
+				});
+				overlay.addEventListener("error", finish, {
+					once: true,
+				});
+			}
+		});
 	}
 
 	showChoices(choices: Choice[]): Promise<ChoiceResult> {
 		this.choicesContainer.innerHTML = "";
 		if (!choices?.length)
 			return Promise.reject(new Error("No choices provided"));
+
+		const visible: {
+			choice: Choice;
+			index: number;
+		}[] = [];
+		choices.forEach((choice, index) => {
+			if (
+				choice.expression?.trim() &&
+				!evaluateExpression(choice.expression, {
+					variables: this.variableManager.getAll(),
+					visited: name => this.visitedScenes.has(name),
+				})
+			)
+				return;
+			visible.push({
+				choice,
+				index,
+			});
+		});
+		if (!visible.length)
+			return Promise.resolve({
+				index: -1,
+			});
+
 		return new Promise(resolve => {
-			choices.forEach((choice, index) => {
+			visible.forEach(({ choice, index }) => {
 				const button = document.createElement("button");
 				button.appendChild(
-					renderRichText(choice.text, this.variableManager.getAll()),
+					renderRichText(tr(choice.text), this.variableManager.getAll()),
 				);
 				button.onclick = () => {
 					this.choicesContainer.innerHTML = "";

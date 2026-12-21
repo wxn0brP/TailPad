@@ -47,6 +47,7 @@ The application uses a panel-based interface with several functional panels:
 - **Game Controller Panel**: Controls for managing game flow (next step, reset, etc.)
 - **Graphical Editor Panel**: Visual editor for creating and arranging game scenes
 - **Project Panel**: Asset browser (upload, rename, delete, folders) and `config.json5` editor
+- **Translations Panel**: Built-in translation editor for `assets/lang/<code>.txt`
 
 ### Data Synchronization
 
@@ -105,6 +106,22 @@ Or create a directory with a title:
 tailpad-init my-game --title "My Game"
 ```
 
+## Importing a project
+
+`tailpad-import` creates a new TailPad project from a source game. It supports a small, predictable subset of Ren'Py and a documented JSON interchange format. It does not convert saves, ATL, screen language or arbitrary Python.
+
+```bash
+tailpad-import --from renpy --source ./my-renpy-game --out ./my-tailpad-game --title "My Game"
+tailpad-import --from json --source ./exported --out ./my-tailpad-game
+tailpad-import --source ./my-renpy-game --dry-run
+```
+
+The engine is detected from the source directory when `--from` is omitted. `--dry-run` reports scenes, assets and warnings without writing. `--force` overwrites files in the target project.
+
+Ren'Py labels become scenes, `jump` becomes `go-to-scene`, dialogue becomes `text` with a `speaker`, `menu` becomes `dialog-choice` with optional `expression` conditions, `$` assignments become `set-variable`, and `if` blocks become `condition` actions. Backgrounds, character sprites and audio are copied into `assets/bg`, `assets/char` and `assets/audio`; their source paths are listed in `assets/SOURCES.md` with a note to verify licenses. Translation pairs from `game/tl/<lang>/` are written to `assets/lang/<lang>.txt`.
+
+The JSON format is `{"format":"tailpad-import/v1","title":"...","start":"start","variables":{},"scenes":[{"name":"start","actions":[]}],"assets":[{"source":"images/bg.png","target":"./assets/bg/bg.png","kind":"bg"}],"translations":{"pl":{"Hello":"Cześć"}}}`. A converter from another engine only needs to produce this shape.
+
 ## Usage
 
 Start the server in the current directory:
@@ -135,6 +152,18 @@ tailpad-bundle games/gierek-the-game
 
 The output goes to the `outdir` from that project's `config.json5`.
 
+The built bundle contains `start.sh` (Linux/macOS, requires Python 3), `start.ps1` (Windows) and `start.bat` (Windows). On Windows double-click `start.bat`: it calls `start.ps1` with the execution policy bypassed, so PowerShell is not needed by hand. On Linux or macOS run `./start.sh`. Either way the script serves the bundle at `http://localhost:8080/` and opens it in the default browser from any directory. Pass a port as the first argument or set `PORT` to use another one, for example `PORT=9000 ./start.sh`, `.\start.ps1 9000` or `start.bat 9000`. Keep the window open while playing; Ctrl+C stops the server. A server is required because the game loads scenes and modules over HTTP, so opening `index.html` directly from disk will not work.
+
+To create a ready-to-share archive of the bundle, add `--zip` and/or `--7z`:
+
+```bash
+tailpad-bundle --zip
+tailpad-bundle --7z
+tailpad-bundle --zip --7z
+```
+
+The archive is written to the `dist/` subdirectory of the project, created on demand, and named after the project's `title`. It contains all three launch scripts. Generated projects list `dist/` in their `.gitignore`. Creating an archive requires the system `zip` or `7z` command to be installed.
+
 ## Build configuration
 
 The build configuration is defined in the `config.json5` file in the project directory. It can also be edited from the Project panel in the editor.
@@ -150,6 +179,37 @@ The build configuration is defined in the `config.json5` file in the project dir
    "body": "? string",
 }
 ```
+
+## Optimizing the build
+
+`tailpad-bundle --optimize` re-encodes JPEG and MP3 files in the build output before archiving it. The project sources are left untouched, so the editor keeps working on the originals, and file names stay the same. It needs ImageMagick (`magick` or `convert`) and `ffmpeg`/`ffprobe` in `PATH`; when a tool is missing, the build warns and skips that media type.
+
+Three profiles are available through `--profile`:
+
+| Profile | MP3 mono | MP3 stereo | JPEG quality |
+|---|---|---|---|
+| `gentle` | 96 kbps | 128 kbps | 85 |
+| `balanced` (default) | 64 kbps | 96 kbps | 80 |
+| `aggressive` | 48 kbps | 64 kbps | 72 |
+
+For example: `tailpad-bundle games/gierek-the-game --optimize --profile balanced --7z`. Re-encoding takes noticeably longer than a plain build.
+
+## Translations
+
+Game text lives in the scenes, translations live in `assets/lang/<code>.txt`. Files are plain text, one line per line of dialogue:
+
+```text
+# Lines starting with # are comments.
+Hello, world! | Witaj, świecie!
+Hello, {name}! | Witaj, {name}!
+Yes | 
+```
+
+The first `|` separates the original text from the translation. Lines without a translation stay in the original language, so a file can be translated gradually. Escape sequences: `\n` for a newline, `\|` for a literal pipe, `\\` for a backslash. Placeholders like `{name}` and rich text tags like `[b]` are kept as is.
+
+Built-in translations are edited from the Translations panel in the editor, which writes the same files into the project's `assets/lang/` directory. `tailpad-bundle` also writes `_template.txt` with every line of every scene into `build/assets/lang/`, so fan translators can copy it, rename it to their language code and translate without touching the scenes or rebuilding the game.
+
+The built game loads `assets/lang/<code>.txt` based on `?lang=<code>`, then `localStorage`, then the browser language. A missing file means the original text is used. The build writes the available language codes to `assets/lang/index.json`; when that list is not empty, the in-game menu offers a language switcher plus the original text. The same menu has a music volume slider, and both choices are remembered in `localStorage`.
 
 ## Technologies Used
 

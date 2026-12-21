@@ -13,16 +13,21 @@ import {
 	createAssetDir,
 	deleteAsset,
 	deleteScene,
+	isLangCode,
 	isSceneId,
 	listAssets,
+	listLangs,
 	listScenes,
 	projectDir,
 	readConfig,
+	readLang,
 	readScene,
 	renameAsset,
 	writeConfig,
+	writeLang,
 	writeScene,
 } from "#server/project";
+import { createTemplate } from "#game/translate";
 
 const TOKEN = process.env.TAILPAD_TOKEN;
 if (!TOKEN) {
@@ -88,6 +93,68 @@ app.customParser(
 			const chunks: Buffer[] = [];
 			for await (const chunk of req) chunks.push(Buffer.from(chunk));
 			writeConfig(Buffer.concat(chunks).toString("utf-8"));
+			res.json({
+				err: false,
+			});
+		} catch (error) {
+			sendError(res, error);
+		}
+	},
+	"put",
+);
+
+app.get("/api/lang", (req, res) => {
+	try {
+		res.json({
+			err: false,
+			data: listLangs(),
+		});
+	} catch (error) {
+		sendError(res, error);
+	}
+});
+
+app.get("/api/lang/template", (req, res) => {
+	try {
+		let title = "";
+		try {
+			title = readConfig().parsed?.title ?? "";
+		} catch {}
+		res.json({
+			err: false,
+			data: createTemplate(
+				listScenes().map(id => ({
+					name: id,
+					actions: readScene(id),
+				})),
+				title,
+			),
+		});
+	} catch (error) {
+		sendError(res, error);
+	}
+});
+
+app.get("/api/lang/:lang", (req, res) => {
+	try {
+		const lang = req.params.lang;
+		if (!isLangCode(lang)) throw new Error("Invalid language code");
+		res.json({
+			err: false,
+			data: readLang(lang),
+		});
+	} catch (error) {
+		sendError(res, error);
+	}
+});
+
+app.customParser(
+	"/api/lang/:lang",
+	async (req, res) => {
+		try {
+			const chunks: Buffer[] = [];
+			for await (const chunk of req) chunks.push(Buffer.from(chunk));
+			writeLang(req.params.lang, Buffer.concat(chunks).toString("utf-8"));
 			res.json({
 				err: false,
 			});

@@ -9,6 +9,7 @@ import "#panels/game-controller";
 import "#panels/graphical-editor-panel";
 import "#panels/project-panel";
 import "#panels/scene-manager-panel";
+import "#panels/translations-panel";
 import "#panels/variables-panel";
 import "#style.scss";
 import "@wxn0brp/flanker-dialog/style.css";
@@ -25,7 +26,12 @@ controller.setDefaultState(
 		column(
 			"game-panel",
 			row(
-				tabs("game-controller-panel", "scene-manager-panel", "project-panel"),
+				tabs(
+					"game-controller-panel",
+					"scene-manager-panel",
+					"project-panel",
+					"translations-panel",
+				),
 				"variables-panel",
 			),
 		),

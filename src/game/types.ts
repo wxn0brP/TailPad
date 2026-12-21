@@ -9,11 +9,14 @@ export interface ActionBase {
 export interface ActionTextType extends ActionBase {
 	type: "text";
 	text: string;
+	speaker?: string;
 }
 
 export interface ActionBackgroundType extends ActionBase {
 	type: "background";
 	url: string;
+	transition?: "fade" | "none";
+	duration?: number;
 }
 
 export interface ActionDelayType extends ActionBase {
@@ -33,6 +36,7 @@ export interface InlineCase {
 
 export interface Choice extends InlineCase {
 	text: string;
+	expression?: string;
 }
 
 export interface ActionDialogChoiceType extends ActionBase {

@@ -30,6 +30,7 @@ export const RICH_TAG_ELEMENTS: Record<string, string> = {
 
 const TAG_PATTERN = /\[(\/?)([a-zA-Z]+)(?:=([^\]]+))?\]/g;
 const VAR_PATTERN = /\{([a-zA-Z0-9_]+)\}/g;
+const COLOR_PATTERN = /^[#a-zA-Z0-9(),.%\s/-]+$/;
 
 /** Replaces `{variable}` placeholders with current values. */
 export function resolveRichText(
@@ -68,7 +69,9 @@ export function parseRichText(
 			});
 		} else {
 			const style =
-				tag === "color" && attribute ? `color: ${attribute}` : undefined;
+				tag === "color" && attribute && COLOR_PATTERN.test(attribute)
+					? `color: ${attribute}`
+					: undefined;
 			tokens.push({
 				type: "open",
 				tag,

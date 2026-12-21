@@ -71,6 +71,49 @@ main {
     background: #666;
 }
 
+.settings-modal {
+    max-width: 360px;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+.settings-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.95em;
+}
+
+.settings-value {
+    color: #aaa;
+}
+
+.volume-slider {
+    width: 100%;
+    accent-color: #007bff;
+}
+
+.lang-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.lang-button {
+    flex: 1 1 80px;
+    padding: 10px;
+}
+
+.lang-button.active {
+    background: #007bff;
+    border-color: #007bff;
+}
+
+.lang-button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
 .save-load-modal-backdrop {
     position: fixed;
     top: 0;

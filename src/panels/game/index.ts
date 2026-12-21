@@ -9,9 +9,13 @@ import { uiMsg } from "@wxn0brp/flanker-dialog/msg/index";
 const panel = createPanel(
 	"Game preview",
 	`<div id="game-scene">
-        <img id="background" alt="background">
+        <div id="background-wrap">
+            <img id="background" alt="background">
+            <img id="background-next" alt="">
+        </div>
         <div id="sprites-container"></div>
         <div id="choices-container"></div>
+        <div id="speaker-name"></div>
         <div id="dialog-box"></div>
     </div>`,
 	"game-panel",

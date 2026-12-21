@@ -16,6 +16,7 @@ const dirArg = process.argv.slice(2).find(arg => !arg.startsWith("-"));
 export const projectDir = resolve(dirArg ?? process.cwd());
 export const assetsDir = join(projectDir, "assets");
 export const scenesDir = join(assetsDir, "scenes");
+export const langsDir = join(assetsDir, "lang");
 export const configPath = join(projectDir, "config.json5");
 
 export interface AssetEntry {
@@ -78,6 +79,37 @@ export function deleteScene(id: string) {
 	if (!isSceneId(id)) throw new Error("Invalid scene id");
 	const file = join(scenesDir, id + ".json");
 	if (existsSync(file)) rmSync(file);
+}
+
+export function isLangCode(code: string) {
+	return /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/.test(code);
+}
+
+export function listLangs() {
+	if (!existsSync(langsDir)) return [];
+	return readdirSync(langsDir)
+		.filter(file => file.endsWith(".txt") && file.length > 4)
+		.map(file => file.slice(0, -4))
+		.filter(isLangCode)
+		.sort();
+}
+
+export function readLang(code: string) {
+	if (!isLangCode(code)) throw new Error("Invalid language code");
+	const file = join(langsDir, code + ".txt");
+	if (!existsSync(file)) return "";
+	return readFileSync(file, "utf-8");
+}
+
+export function writeLang(code: string, text: string) {
+	if (!isLangCode(code)) throw new Error("Invalid language code");
+	mkdirSync(langsDir, {
+		recursive: true,
+	});
+	const file = join(langsDir, code + ".txt");
+	const tmp = file + ".tmp";
+	writeFileSync(tmp, text);
+	renameSync(tmp, file);
 }
 
 export function readConfig() {

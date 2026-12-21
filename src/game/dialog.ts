@@ -7,6 +7,7 @@ import {
 	renderRichText,
 	resolveRichText,
 } from "./richText";
+import { tr } from "./translate";
 
 const CONFIRM_AUTO_DELAY = 1500;
 const SKIP_DELAY = 200;
@@ -20,19 +21,26 @@ export class DialogEngine {
 		private skip?: ReactiveCell<boolean>,
 		private auto?: ReactiveCell<boolean>,
 		private variables?: VariableManager,
+		private speakerElement?: HTMLElement | null,
 	) {}
 
 	_writing = 0;
 	history: string[] = [];
 	private _typing = false;
 	private _resolvedText: string | null = null;
+	private _sourceText: string | null = null;
+	private _sourceSpeaker: string | undefined;
 	private _confirmCleanup: (() => void) | null = null;
 	private _confirmResolve: (() => void) | null = null;
 
-	async _writeText(text: string) {
+	async _writeText(text: string, speaker?: string) {
+		this._sourceText = text;
+		this._sourceSpeaker = speaker;
 		this.element.innerHTML = "";
+		if (this.speakerElement)
+			this.speakerElement.textContent = speaker?.trim() ? tr(speaker) : "";
 		const id = ++this._writing;
-		const resolved = resolveRichText(text, this.variables?.getAll() ?? {});
+		const resolved = resolveRichText(tr(text), this.variables?.getAll() ?? {});
 		const tokens = parseRichText(resolved);
 		this._typing = true;
 		this._resolvedText = resolved;
@@ -88,6 +96,22 @@ export class DialogEngine {
 		this.history.push(resolved);
 	}
 
+	/** Re-renders the current line using the active translation dictionary. */
+	retranslate() {
+		if (this._sourceText === null) return;
+		this.finishWriting();
+		const resolved = resolveRichText(
+			tr(this._sourceText),
+			this.variables?.getAll() ?? {},
+		);
+		this.element.innerHTML = "";
+		this.element.appendChild(renderRichText(resolved));
+		if (this.speakerElement) {
+			const speaker = this._sourceSpeaker;
+			this.speakerElement.textContent = speaker?.trim() ? tr(speaker) : "";
+		}
+	}
+
 	/** Reveals the whole text immediately, aborting the typing animation. */
 	finishWriting() {
 		if (!this._typing || this._resolvedText === null) return;
@@ -107,8 +131,8 @@ export class DialogEngine {
 		await delay(this.skip?.get() ? SKIP_DELAY : HOLD_DELAY);
 	}
 
-	async writeAndConfirm(text: string) {
-		const pending = this._writeText(text);
+	async writeAndConfirm(text: string, speaker?: string) {
+		const pending = this._writeText(text, speaker);
 		const token = this._writing;
 
 		return new Promise<void>(resolve => {
@@ -138,7 +162,11 @@ export class DialogEngine {
 
 			const onClick = (e: MouseEvent) => {
 				const target = e.target as HTMLElement;
-				if (target.closest("#dialog-box") || target.id === "background")
+				if (
+					target.closest("#dialog-box") ||
+					target.closest("#speaker-name") ||
+					target.closest("#background-wrap")
+				)
 					advance();
 			};
 
@@ -178,6 +206,7 @@ export class DialogEngine {
 		this._typing = false;
 		this._resolvedText = null;
 		this.element.innerHTML = "";
+		if (this.speakerElement) this.speakerElement.textContent = "";
 		if (clearHistory) this.history = [];
 	}
 
@@ -188,6 +217,7 @@ export class DialogEngine {
 		this._typing = false;
 		this._resolvedText = null;
 		this.element.innerHTML = "";
+		if (this.speakerElement) this.speakerElement.textContent = "";
 		confirmResolve?.();
 	}
 }
