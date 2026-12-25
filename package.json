@@ -39,7 +39,7 @@
         "@wxn0brp/biome": "*",
         "esbuild": "^0.28.2",
         "esbuild-style-plugin": "^1.6.3",
-        "sass": "^1.105.2",
+        "sass": "^2.0.0",
         "typescript": "^7"
     }
 }
