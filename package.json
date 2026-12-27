@@ -29,7 +29,7 @@
         "@wxn0brp/gloves-link-client": "^0.1.4",
         "@wxn0brp/gloves-link-server": "^0.1.4",
         "@wxn0brp/nya-dock": "^0.0.5",
-        "html-minifier-terser": "^7.2.0",
+        "html-minifier-terser": "^8.0.0",
         "json5": "^2.2.3",
         "yjs": "^13.6.33"
     },
